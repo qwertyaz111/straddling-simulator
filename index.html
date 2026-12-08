@@ -4,19 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>🏇跨りシミュレーター</title>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700" rel="stylesheet">
     <style>
-        :root { 
-            --panel-width: 300px;
-            --primary-color: #ffcc33; 
-            --secondary-color: #ffb347; 
-            --text-color: #5c4b3a; 
-            --sub-text-color: #8c7b6a;
-        }
-
-        /* --- シミュレーター本体のスタイル --- */
+        :root { --panel-width: 300px; }
         body { margin: 0; font-family: 'Helvetica Neue', Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif; background: #ffffff; overflow: hidden; }
-        
         /* #ui-panel の更新 */
         #ui-panel {
             position: absolute; 
@@ -85,8 +75,6 @@
             padding-right: 15px;
             z-index: 10;
             border-bottom: 1px solid rgba(0,0,0,0.05);
-            border-top-left-radius: 15px;
-            border-top-right-radius: 15px;
         }
         #toggle-text { 
             font-size: 12px; 
@@ -95,7 +83,7 @@
             background: #eee; 
             padding: 2px 8px; 
             border-radius: 10px; 
-            white-space: nowrap;
+            white-space: nowrap; /* テキストの意図しない改行を防止 */
         }
         .collapsed #ui-content { display: none; }
 
@@ -110,9 +98,21 @@
         }
         .app-description { font-size: 11px; color: #777; margin-top: 8px; margin-bottom: 5px; line-height: 1.5; text-align: center; }
         
+        .app-disclaimer { 
+            font-size: 9px; 
+            color: #aaa; 
+            margin-bottom: 12px; 
+            line-height: 1.4; 
+            text-align: left;
+            background: #f9f9f9;
+            padding: 8px;
+            border-radius: 8px;
+        }
+
         .input-group { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; margin-bottom: 10px; }
         .group-a { background: #fff5f0; border: 1px solid #ffe0d0; }
         .group-b { background: #f0f7ff; border: 1px solid #d0e7ff; }
+        .group-layout { background: #f9f9f9; border: 1px solid #eee; }
         .section-header { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
         .section-header strong { font-size: 15px; color: #444; }
         .input-row { display: flex; gap: 8px; align-items: flex-end; width: 100%; }
@@ -121,15 +121,25 @@
         input, select { padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; background: white; color: #333; width: 100%; box-sizing: border-box; }
         
         input[type="number"]::-webkit-outer-spin-button,
-        input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
         input[type="number"] { -moz-appearance: textfield; }
 
         .color-picker { width: 100%; height: 38px; border: 2px solid #999; border-radius: 4px; cursor: pointer; padding: 0; background: none; appearance: none; -webkit-appearance: none; }
         
+        /* ラジオボタン切替エリア（外枠・背景） */
+        .radio-switch { display: flex; gap: 4px; background: #eee; padding: 3px; border-radius: 8px; margin-top: 2px; }
+        /* 選択肢（ボタン部分）のベース */
+        .radio-switch label { flex: 1; text-align: center; font-size: 11px; font-weight: bold; padding: 6px 0; border-radius: 6px; cursor: pointer; color: #666; transition: 0.2s; user-select: none; }
+        /* 本来のラジオボタン丸アイコンを非表示にする */
+        .radio-switch input { display: none; }
+        /* 選択されている項目のスタイル（白背景＆影をつける） */
+        .radio-switch input:checked + label { background: white; color: #333; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+
         .switch-btn { width: 100%; padding: 12px; background: #333; color: white; border: none; border-radius: 25px; font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 14px; -webkit-tap-highlight-color: transparent; margin-bottom: 10px; }
         .switch-btn:active { background: #000; transform: scale(0.98); }
-        .swap-btn { margin-bottom: 5px; }
-
         .share-btn { 
             width: 100%; padding: 12px; background: #000; color: white; border: none; border-radius: 10px; 
             font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 13px; 
@@ -137,6 +147,20 @@
             text-decoration: none; margin-top: 10px;
         }
         .share-btn:active { transform: scale(0.98); opacity: 0.8; }
+        .swap-btn { margin-bottom: 5px; }
+
+
+
+        .sync-selector { background: #f0f0f0; padding: 4px; border-radius: 10px; display: flex; margin-bottom: 8px; transition: opacity 0.3s; }
+        .sync-selector button { flex: 1; border: none; background: none; padding: 8px; font-size: 11px; font-weight: bold; cursor: pointer; border-radius: 7px; color: #666; transition: 0.2s; }
+        .sync-selector button.active { background: white; color: #333; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+
+
+        .other-tools-link { margin-top: 20px; padding: 10px; background: #f9f9f9; border-radius: 10px; text-align: center; }
+        .other-tools-link a { text-decoration: none; color: #333; font-size: 12px; font-weight: bold; border: 2px solid #333; padding: 8px 15px; border-radius: 30px; display: inline-block; transition: 0.3s; margin: 4px; }
+        .other-tools-link a:hover { background: #333; color: #fff; }
+
+        .usage-notes { font-size: 10px; color: #999; margin-top: 12px; line-height: 1.5; text-align: center; }
 
         .info-box { background: #ffffff; padding: 15px; border-radius: 12px; margin-top: 12px; border: 1px solid #eee; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); }
         .info-row { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; }
@@ -159,447 +183,810 @@
             pointer-events: none; 
         }
         .crosshair { position: absolute; top: 50%; left: 50%; width: 20px; height: 20px; border: 2px solid rgba(0,0,0,0.15); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
-
-        .other-tools-link { margin-top: 20px; padding: 10px; background: #f9f9f9; border-radius: 10px; text-align: center; }
-        .other-tools-link a { text-decoration: none; color: #333; font-size: 12px; font-weight: bold; border: 2px solid #333; padding: 8px 15px; border-radius: 30px; display: inline-block; transition: 0.3s; margin: 4px; }
-        .other-tools-link a:hover { background: #333; color: #fff; }
-
-        .usage-notes { font-size: 10px; color: #999; margin-top: 12px; line-height: 1.5; text-align: center; }
     </style>
 </head>
 <body>
 
-    <div id="ui-panel">
-        <div class="panel-header" onclick="togglePanel()">
-            <h1 class="app-title">🏇跨りシミュレーター</h1>
-            <span id="toggle-text">閉じる</span>
+<div id="ui-panel">
+    <div class="panel-header" onclick="togglePanel()">
+        <h1 class="app-title">🏇跨りシミュレーター</h1>
+        <span id="toggle-text">閉じる</span>
+    </div>
+
+    <div id="ui-content">
+        <p class="app-description">跨りができます。</p>
+        
+        <div class="input-group group-a">
+            <div class="section-header"><strong>A (下)</strong></div>
+            <div class="input-row">
+                <div class="input-item"><span class="hint">名前</span><input type="text" id="nameA" placeholder="名前A" oninput="updateScene()"></div>
+                <div class="input-item" style="flex: 0.6;"><span class="hint">性別</span><select id="genderA" onchange="updateScene()"><option value="female" selected>女</option><option value="male">男</option></select></div>
+            </div>
+            <div class="input-row">
+                <div class="input-item"><span class="hint">身長 (cm)</span><input type="number" id="heightA" value="158.0" step="0.1" oninput="updateScene()"></div>
+                <div class="input-item" style="flex: 0.35;"><span class="hint">色</span><input type="color" id="colorA" class="color-picker" value="#ffcc99" oninput="updateScene()"></div>
+            </div>
         </div>
 
-        <div id="ui-content">
-            <p class="app-description">跨りができます。</p>
-            
-            <div class="input-group group-a">
-                <div class="section-header"><strong>A (下)</strong></div>
-                <div class="input-row">
-                    <div class="input-item"><span class="hint">名前</span><input type="text" id="nameA" placeholder="名前A" oninput="updateScene()"></div>
-                    <div class="input-item" style="flex: 0.6;"><span class="hint">性別</span><select id="genderA" onchange="updateScene()"><option value="male">男</option><option value="female" selected>女</option></select></div>
-                </div>
-                <div class="input-row">
-                    <div class="input-item"><span class="hint">身長 (cm)</span><input type="number" id="heightA" value="158.0" step="0.1" oninput="updateScene()"></div>
-                    <div class="input-item" style="flex: 0.35;"><span class="hint">色</span><input type="color" id="colorA" class="color-picker" value="#ffcc99" oninput="updateScene()"></div>
-                </div>
+        <div class="input-group group-b">
+            <div class="section-header"><strong>B (上)</strong></div>
+            <div class="input-row">
+                <div class="input-item"><span class="hint">名前</span><input type="text" id="nameB" placeholder="名前B" oninput="updateScene()"></div>
+                <div class="input-item" style="flex: 0.6;"><span class="hint">性別</span><select id="genderB" onchange="updateScene()"><option value="female">女</option><option value="male" selected>男</option></select></div>
             </div>
+            <div class="input-row">
+                <div class="input-item"><span class="hint">身長 (cm)</span><input type="number" id="heightB" value="171.5" step="0.1" oninput="updateScene()"></div>
+                <div class="input-item" style="flex: 0.35;"><span class="hint">色</span><input type="color" id="colorB" class="color-picker" value="#ffad60" oninput="updateScene()"></div>
+            </div>
+        </div>
 
-            <div class="input-group group-b">
-                <div class="section-header"><strong>B (上)</strong></div>
-                <div class="input-row">
-                    <div class="input-item"><span class="hint">名前</span><input type="text" id="nameB" placeholder="名前B" oninput="updateScene()"></div>
-                    <div class="input-item" style="flex: 0.6;"><span class="hint">性別</span><select id="genderB" onchange="updateScene()"><option value="male" selected>男</option><option value="female">女</option></select></div>
-                </div>
-                <div class="input-row">
-                    <div class="input-item"><span class="hint">身長 (cm)</span><input type="number" id="heightB" value="171.5" step="0.1" oninput="updateScene()"></div>
-                    <div class="input-item" style="flex: 0.35;"><span class="hint">色</span><input type="color" id="colorB" class="color-picker" value="#ffad60" oninput="updateScene()"></div>
-                </div>
-            </div>
 
-            <div style="padding: 0 5px;">
-                <button class="switch-btn swap-btn" onclick="swapAB()">⇄ 上下（AとB）を入れ替える</button>
-                <button class="switch-btn" onclick="switchView()">🔄 視点を切り替える</button>
-            </div>
-            
-            <div id="info-container">
-                <div class="info-box" id="info"></div>
-                <button class="share-btn" onclick="shareToX()">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></svg>で結果をシェアする
-                </button>
-            </div>
 
+
+        <div style="padding: 0 5px;">
+            <button class="switch-btn swap-btn" onclick="swapAB()">⇄ 上下（AとB）を入れ替える</button>
+            <button class="switch-btn" onclick="switchView()">🔄 視点を切り替える</button>
+        </div>
+        
+        <div id="info-container">
+            <div class="info-box" id="info"></div>
+            <button class="share-btn" onclick="shareToX()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></svg>で結果をシェアする
+            </button>
             <div class="other-tools-link">
                 <p style="font-size: 10px; color: #888; margin-bottom: 8px;">こちらもチェック❣🤩</p>
                 <a href="https://qwertyaz111.github.io/my-site-hub/">ツール・シミュレーター一覧</a>
             </div>
-
             <div class="usage-notes">
                 スクショ投稿や加工、トレース等はご自由にお楽しみください。<br>
                 ※営利目的や商用利用はご遠慮ください。
-           </div>
+            </div>
         </div>
     </div>
+</div>
 
-    <div id="view-label">三人称視点</div>
-    <div class="crosshair" id="crosshair" style="display:none;"></div>
-    <div id="canvas-container"></div>
+<div id="view-label">三人称視点</div>
+<div class="crosshair" id="crosshair" style="display:none;"></div>
+<div id="canvas-container"></div>
 
-    <script type="module">
-        import * as THREE from 'https://unpkg.com/three@0.158.0/build/three.module.js';
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.158.0/build/three.module.js';
 
-        let scene, camera, renderer, clock;
-        let personA, personB, walkGroup;
-        let currentView = '3rd';
-        let rotation = { x: 0, y: 0 }, camDist = 2.5, isDragging = false, previousTouch = null, initialPinchDist = 0;
+let scene, camera, renderer, clock;
+let personA, personB, walkGroup;
+let aimArmsFn = null;   // モードごとの腕の当て直し関数
+let poseMoveFn = null;  // モードごとの体の動き関数
+let headAimMode = 'face'; // 'face'=互いの顔を見る / 'back'=Aは前下、BはAを見る / 'reverse'=背面（Aは前方下、BはAの背中）
+let currentView = '3rd';
+let carrySide = 0; // 旧作の名残（このシミュレーターでは未使用）
+const LEAN = -0.12; // コアラ抱っこ時のBの上半身の傾き(rad)（マイナス＝少し後ろへ反る）
+let leanBCurrent = LEAN; // 旧作の名残（このシミュレーターでは未使用）
+let baseLeanB = LEAN;    // ポーズ確定後のBの反り角
+const AXIS_X = new THREE.Vector3(1, 0, 0);
+const DEFAULT_ROT_3RD = { x: 0.25, y: -2.2 }; // 三人称の初期はAの正面寄り（-x側）から見る角度
+function defaultRot3rd() { return DEFAULT_ROT_3RD; }
+// 視点ごとに回転を別々に覚える（三人称に戻っても前の角度を失わない）
+let rot3rd = { x: DEFAULT_ROT_3RD.x, y: DEFAULT_ROT_3RD.y };
+let rot1st = { x: 0, y: 0 };
+let rotation = rot3rd;
+let camDist = 3, isDragging = false, previousTouch = null, initialPinchDist = null;
+// 上下の回転は天井（真上）・床（真下）を越えさせない。越えると視点が裏返って
+// 左右を動かすたびに上下の効きが反転して見えるため、両視点とも必ずここで止める
+const PITCH_3RD_MIN = 0.02, PITCH_3RD_MAX = 1.45;   // 三人称：ほぼ水平〜真上の少し手前（床下にも潜らない）
+const PITCH_1ST_MIN = -1.35, PITCH_1ST_MAX = 1.35;  // 一人称：±約77度まで
+ let shaftTargetPos = null; // 挟む対象の軸上の目標点（ワールド座標）
+let shaftDirWorld = null;  // 挟む対象の軸方向（ワールド）
+let basePivotPos = null;   // Aの上半身ピボットの基準位置（アニメーション用）
+let baseLeanA = 0;          // Aの上半身ピボットの基準の傾き
+let breastRelY = 0.41;      // 腰ピボットから胸までの高さ（上下アニメーションの円弧の前後ズレ打ち消し用）
+let legTargetsA = null;     // Aの脚のワールド目標 [{knee, foot}]：アニメーション中も膝・足先をここに固定して当て直す
+let armTargetsA = null;     // Aの腕の追随目標 [{breast, offset, pole}]：胸の動きに手を当て直し続ける用
+let baseGroupPosA = null;   // A全体の基準位置（足の連動用）
+let legTargetsB = null;     // Bの脚のワールド目標 [{knee, foot}]：アニメーション中も膝・足先をここに固定して当て直す
+let armTargetsB = null;     // Bの腕のワールド目標 [{T, pole}]：Aの足首を掴んだ手を当て直し続ける用
+let baseGroupPosB = null;   // B全体の基準位置（アニメーション用）
+let headUpA = null;        // Aの頭の上方向（ワールド）：毎フレームの lookAt 用
+let paizuriMetrics = { coverage: 0, tipOut: 0, gap: 0 };
 
-        init();
+function init() {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xffffff);
 
-        function init() {
-            scene = new THREE.Scene();
-            scene.background = new THREE.Color(0xffffff);
-            camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.01, 1000);
-            
-            renderer = new THREE.WebGLRenderer({ antialias: true });
-            renderer.setPixelRatio(window.devicePixelRatio);
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            document.getElementById('canvas-container').appendChild(renderer.domElement);
+    camera = new THREE.PerspectiveCamera(
+        50,
+        window.innerWidth / window.innerHeight,
+        0.01,
+        1000
+    );
+    camera.rotation.order = 'YXZ';
 
-            scene.add(new THREE.HemisphereLight(0xffffff, 0x888888, 2.5));
-            scene.add(new THREE.GridHelper(200, 400, 0xeeeeee, 0xf5f5f5));
+    camera.rotation.order = 'YXZ';
+    
+    renderer = new THREE.WebGLRenderer({ antialias: true });
 
-            walkGroup = new THREE.Group();
-            scene.add(walkGroup);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
 
-            clock = new THREE.Clock();
-            setupControls();
+    document.getElementById('canvas-container')
+        .appendChild(renderer.domElement);
 
-            window.addEventListener('resize', onWindowResize);
-            window.updateScene = updateScene;
-            window.switchView = switchView;
-            window.swapAB = swapAB;
-            window.shareToX = shareToX;
-            window.togglePanel = () => {
-                const panel = document.getElementById('ui-panel');
-                const text = document.getElementById('toggle-text');
-                panel.classList.toggle('collapsed');
-                text.innerText = panel.classList.contains('collapsed') ? '開く' : '閉じる';
-            };
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x888888, 2.5));
+    scene.add(new THREE.GridHelper(200, 400, 0xeeeeee, 0xf5f5f5));
 
-            // 入力フォームからフォーカスが外れた際に、パネルのスクロール位置を上部へリセットする
-            document.querySelectorAll('#ui-panel input, #ui-panel select').forEach(element => {
-                element.addEventListener('blur', () => {
-                    const panel = document.getElementById('ui-panel');
-                    if (panel) {
-                        panel.scrollTop = 0;
-                    }
-                    // iOS Safari等の画面全体のズレ防止策
-                    window.scrollTo(0, 0);
-                });
-            });
+    walkGroup = new THREE.Group();
+    scene.add(walkGroup);
 
-            updateScene();
-            animate();
-        }
+    clock = new THREE.Clock();
 
-        function onWindowResize() {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        }
+    setupControls();
 
-        function swapAB() {
-            const fields = ['name', 'gender', 'height', 'color'];
-            fields.forEach(field => {
-                const elA = document.getElementById(field + 'A');
-                const elB = document.getElementById(field + 'B');
-                const tmp = elA.value;
-                elA.value = elB.value;
-                elB.value = tmp;
-            });
-            updateScene();
-        }
+    window.addEventListener('resize', onWindowResize);
+    
+    window.updateScene = updateScene;
+    window.switchView = switchView;
+    window.swapAB = swapAB;
+    window.shareToX = shareToX;
 
-        function createMannequin(color, heightCm, gender, name, role) {
-            const group = new THREE.Group();
-            const h = heightCm * 0.01;
-            const bodyMat = new THREE.MeshPhongMaterial({ color: color, transparent: true, opacity: 0.85 });
-            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x222222 });
+    window.togglePanel = () => {
+        const panel = document.getElementById('ui-panel');
+        const text = document.getElementById('toggle-text');
+        panel.classList.toggle('collapsed');
+        text.innerText = panel.classList.contains('collapsed') ? '開く' : '閉じる';
+    };
 
-            const headH = h * 0.13, neckH = h * 0.05, torsoH = h * 0.37, legH = h * 0.45;
-            const eyeY = h * (gender === 'male' ? 0.904 : 0.903);
-            const torsoW = (gender === 'male' ? 0.26 : 0.21) * (h/1.7);
-            const torsoDepth = torsoW * 0.5;
-
-            const pivotGroup = new THREE.Group();
-            pivotGroup.position.y = legH; 
-            group.add(pivotGroup);
-            group.pivot = pivotGroup;
-
-            const headBox = new THREE.Group(); headBox.position.y = eyeY - legH;
-            const head = new THREE.Mesh(new THREE.SphereGeometry(headH * 0.8, 16, 16), bodyMat);
-            head.position.y = (h - headH * 0.5) - eyeY; headBox.add(head);
-            [-1, 1].forEach(side => {
-                const eye = new THREE.Mesh(new THREE.SphereGeometry(headH * 0.12, 12, 12), eyeMat);
-                eye.position.set(side * (headH * 0.28), 0, (headH * 0.7)); headBox.add(eye);
-            });
-            pivotGroup.add(headBox);
-            group.headParts = headBox;
-
-            const neck = new THREE.Mesh(new THREE.CylinderGeometry(headH*0.3, headH*0.3, neckH, 16), bodyMat);
-            neck.position.y = h - headH - (neckH * 0.5) - legH; pivotGroup.add(neck);
-
-            const torso = new THREE.Mesh(new THREE.BoxGeometry(torsoW, torsoH, torsoDepth), bodyMat);
-            torso.position.y = (torsoH * 0.5); pivotGroup.add(torso);
-
-            group.arms = [];
-            [-1, 1].forEach(side => {
-                const anchor = new THREE.Group();
-                anchor.position.set(side * (torsoW * 0.55), torsoH - (torsoW*0.15), 0);
-                const armLen = h * 0.38;
-                const mesh = new THREE.Mesh(new THREE.BoxGeometry(torsoW*0.3, armLen, torsoW*0.3), bodyMat);
-                mesh.position.y = -armLen * 0.5; anchor.add(mesh); pivotGroup.add(anchor); group.arms.push(anchor);
-            });
-
-            group.legs = [];
-            [-1, 1].forEach(side => {
-                const anchor = new THREE.Group(); anchor.position.set(side * (torsoW * 0.3), legH, 0);
-                const legMeshGroup = new THREE.Group();
-                const upperLegLen = legH * 0.5;
-                const lowerLegLen = legH * 0.5;
-
-                const upperMesh = new THREE.Mesh(new THREE.BoxGeometry(torsoW*0.4, upperLegLen, torsoW*0.4), bodyMat);
-                upperMesh.position.y = -upperLegLen * 0.5;
-                legMeshGroup.add(upperMesh);
-
-                const kneeGroup = new THREE.Group();
-                kneeGroup.position.y = -upperLegLen;
-                
-                const lowerMesh = new THREE.Mesh(new THREE.BoxGeometry(torsoW*0.38, lowerLegLen, torsoW*0.38), bodyMat);
-                if (role === 'B') {
-                    lowerMesh.rotation.x = Math.PI / 2;
-                    lowerMesh.rotation.y = Math.PI / 2;
-                    lowerMesh.position.set(0, 0, -lowerLegLen * 0.5);
-                } else {
-                    lowerMesh.position.y = -lowerLegLen * 0.5;
-                }
-                
-                kneeGroup.add(lowerMesh);
-                legMeshGroup.add(kneeGroup);
-                legMeshGroup.kneeGroup = kneeGroup;
-
-                anchor.add(legMeshGroup);
-                group.add(anchor);
-                group.legs.push(anchor);
-            });
-
-            const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 128;
-            const ctx = canvas.getContext('2d'); ctx.font = "bold 45px sans-serif"; ctx.fillStyle = "#333"; ctx.textAlign = "center";
-            const displayName = name || (role === 'B' ? 'B' : 'A');
-            ctx.fillText(`${displayName} (${heightCm.toFixed(1)}cm)`, 256, 64);
-            const spriteMaterial = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas) });
-            const sprite = new THREE.Sprite(spriteMaterial);
-            sprite.scale.set(1.5, 0.38, 1); 
-            sprite.position.y = h + 0.15; 
-            group.add(sprite);
-            group.nameTag = sprite;
-
-            group.userData = { height: h, eyeY: eyeY, role: role, depth: torsoDepth, width: torsoW, legH: legH, armLen: h*0.38, torsoH: torsoH };
-
-            if(role === 'A') {
-                group.rotation.x = -Math.PI / 2;
-                group.position.y = torsoDepth * 0.5;
-                group.position.z = legH; 
-                group.legs.forEach((leg, i) => {
-                    const side = (i === 0 ? -1 : 1);
-                    leg.rotation.z = side * 0.9;
-                    
-                    const rotX = -0.82;
-                    leg.rotation.x = rotX;
-                    
-                    const legMeshGroup = leg.children[0];
-                    if (legMeshGroup && legMeshGroup.kneeGroup) {
-                        legMeshGroup.kneeGroup.rotation.x = -2 * rotX;
-                    }
-                });
-                group.arms.forEach((arm, i) => {
-                    const side = (i === 0 ? -1 : 1);
-                    arm.rotation.z = side * 0.25;
-                });
+    // 入力フォームからフォーカスが外れた際に、パネルのスクロール位置を上部へリセットする
+    document.querySelectorAll('#ui-panel input, #ui-panel select').forEach(element => {
+        element.addEventListener('blur', () => {
+            const panel = document.getElementById('ui-panel');
+            if (panel) {
+                panel.scrollTop = 0;
             }
-            return group;
+            // iOS Safari等の画面全体のズレ防止策
+            window.scrollTo(0, 0);
+        });
+    });
+
+    updateScene();
+    animate();
+}
+
+function onWindowResize() {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+function swapAB() {
+    const fields = ['name', 'height', 'color', 'gender'];
+    fields.forEach(field => {
+        const elA = document.getElementById(field + 'A');
+        const elB = document.getElementById(field + 'B');
+        const tmp = elA.value;
+        elA.value = elB.value;
+        elB.value = tmp;
+    });
+    updateScene();
+}
+
+
+
+
+function createMannequin(color, heightCm, gender, name, role, otherConfig) {
+    const group = new THREE.Group();
+    const h = heightCm * 0.01;
+    const bodyMat = new THREE.MeshPhongMaterial({
+        color: color,
+        transparent: true,
+        opacity: 0.85
+    });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x222222 });
+
+    const headH = h * 0.13;
+    const neckH = h * 0.05;
+    const torsoH = h * 0.37;
+    const legH = h * 0.45;
+    const eyeY = h * 0.94;
+    const torsoW = (gender === 'male' ? 0.26 : 0.21) * (h/1.7);
+    const torsoDepth = torsoW * 0.5;
+
+    const headBox = new THREE.Group();
+    headBox.position.y = eyeY;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(headH * 0.8, 16, 16), bodyMat);
+    head.position.y = (h - headH * 0.5) - eyeY;
+    headBox.add(head);
+
+    [-1, 1].forEach(side => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(headH * 0.12, 12, 12), eyeMat);
+        eye.position.set(side * (headH * 0.28), 0, (headH * 0.7));
+        headBox.add(eye);
+    });
+    group.add(headBox);
+    group.headParts = headBox;
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(headH*0.3, headH*0.3, neckH, 16), bodyMat);
+    neck.position.y = h - headH - (neckH * 0.5);
+    group.add(neck);
+    group.neck = neck;
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(torsoW, torsoH, torsoDepth), bodyMat);
+    torso.position.y = legH + (torsoH * 0.5);
+    group.add(torso);
+    group.torsoMesh = torso;
+
+    // 胸（する側のみ）：バスト(cm)から球の半径を推定し、谷間が対象を挟む間隔に置く
+    group.breasts = [];
+    group.breastR = 0; group.breastOff = 0;
+    if (otherConfig && otherConfig.bustCm) {
+        const r = Math.max(0.05, Math.min(0.125, (otherConfig.bustCm - 62) * 0.0032));
+        const shaftR = ((otherConfig.shaftDiaCm || 3.6) * 0.01) / 2;
+        // マシュマロ感：当たる内側は横に潰れて、上下に少し膨らむ。内面が対象へ4mmだけ食い込む間隔で「押されて変形」を出す
+        const squish = { x: 0.88, y: 1.05, z: 0.82 * 1.06 };
+        const off = Math.max(torsoW * 0.20, shaftR - 0.004 + r * squish.x);
+        group.breastR = r; group.breastOff = off;
+        [-1, 1].forEach(sd => {
+            const br = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 16), bodyMat);
+            br.position.set(sd * off, legH + torsoH * 0.70, torsoDepth / 2 + r * 0.45);
+            br.scale.set(squish.x, squish.y, squish.z);
+            br.userData.baseScale = new THREE.Vector3(squish.x, squish.y, squish.z);
+            group.add(br);
+            group.breasts.push(br);
+        });
+    }
+
+    // 挟む対象（される側のみ）：付け根は股間、立った姿勢で前へ向く簡易シリンダー
+    group.shaftMesh = null;
+    if (otherConfig && otherConfig.shaftLenCm) {
+        const L = otherConfig.shaftLenCm * 0.01, d = (otherConfig.shaftDiaCm || 3.6) * 0.01;
+        const tilt = -18 * Math.PI / 180; // プレス用：覆い被さる姿勢で下前方へ向く角度
+        const dirL = new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt));
+        const baseL = new THREE.Vector3(0, legH + 0.005, torsoDepth / 2 - d * 0.18);
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(d / 2, d / 2 * 1.08, L, 14), bodyMat);
+        shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirL);
+        shaft.position.copy(baseL.clone().add(dirL.clone().multiplyScalar(L / 2)));
+        group.add(shaft);
+        group.shaftMesh = shaft;
+        group.shaftBaseLocal = baseL; group.shaftDirLocal = dirL; group.shaftLen = L;
+    }
+
+    group.arms = [];
+    const armThickness = torsoW * 0.3;
+    const shoulderW = (torsoW * 0.5) + (armThickness * 0.2); // 肩の回転軸を胴体の側面ぎりぎりに置いて、腕を動かしても胴体から離れすぎないようにする（大きいほど離れる）。付け根の離れ対策は addJoint の rootEmbed 側で行う（軸を内側へ寄せると、支える腕の上腕が胴体の中を通る原因になるため、軸の位置自体は変えない）
+    const shoulderY = legH + torsoH - (torsoW * 0.15); 
+    const armLen = h * 0.38;
+
+    [-1, 1].forEach(side => {
+        const anchor = new THREE.Group();
+        anchor.position.set(side * shoulderW, shoulderY, 0);
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(armThickness, armLen, torsoW*0.3), bodyMat);
+        mesh.position.y = -armLen * 0.5;
+        anchor.add(mesh);
+        group.add(anchor);
+        group.arms.push(anchor);
+    });
+
+    group.legs = [];
+    [-1, 1].forEach(side => {
+        const anchor = new THREE.Group();
+        anchor.position.set( side * (torsoW * 0.25), legH, 0 );
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry( torsoW*0.4, legH, torsoW*0.4 ), bodyMat);
+        mesh.position.y = -legH * 0.5;
+        anchor.add(mesh);
+        group.add(anchor);
+        group.legs.push(anchor);
+    });
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 512; canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.font = "bold 45px sans-serif"; ctx.fillStyle = "#333"; ctx.textAlign = "center";
+    const displayName = name || (role === 'B' ? 'B' : 'A');
+    ctx.fillText(`${displayName} (${heightCm.toFixed(1)}cm)`, 256, 64);
+    const spriteMaterial = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas) });
+    const sprite = new THREE.Sprite(spriteMaterial);
+    sprite.scale.set(1.5, 0.38, 1);
+    sprite.position.y = h + 0.3;
+    group.add(sprite);
+    group.nameTag = sprite;
+
+    group.userData = { height: h, eyeY: eyeY, role: role, depth: torsoDepth, width: torsoW, armThick: armThickness, legH: legH, torsoH: torsoH, shoulderW: shoulderW, shoulderY: shoulderY };
+    group.position.y = 0; group.position.z = 0;
+    return group;
+}
+
+// ===== ポーズ用ヘルパー =====
+// 腰を軸に上半身(頭・首・胴・腕・名前タグ)を前傾させる
+function applyLean(p, angle) {
+    const pivot = new THREE.Group();
+    pivot.position.y = p.userData.legH;
+    const upper = p.children.filter(c => !p.legs.includes(c));
+    upper.forEach(c => { p.remove(c); c.position.y -= p.userData.legH; pivot.add(c); });
+    pivot.rotation.x = angle;
+    p.add(pivot);
+    p.pivot = pivot;
+}
+
+// 腕・脚の棒を2分割して関節(肘・膝)を作る
+// rootEmbed（腕だけ指定）：上腕の上端を回転軸より少しだけ胴体側へ食い込ませる量。
+// 球体などの追加パーツは使わず、既存の棒の付け根側だけを胴体の中に埋めることで、
+// どの向きに回しても付け根が胴体から離れないようにする。下端（関節位置）は変えない。
+function addJoint(anchor, rootEmbed = 0) {
+    const mesh = anchor.children[0];
+    const half = mesh.geometry.parameters.height / 2;
+    mesh.scale.y = (half + rootEmbed) / mesh.geometry.parameters.height;
+    mesh.position.y = -half / 2 + rootEmbed / 2;
+    const joint = new THREE.Group();
+    joint.position.y = -half;
+    const lower = new THREE.Mesh(mesh.geometry, mesh.material);
+    lower.scale.y = 0.5;
+    lower.position.y = -half / 2;
+    joint.add(lower);
+    anchor.add(joint);
+    anchor.joint = joint;
+    anchor.half = half;
+}
+
+// 真下向きの棒を dir の向きへ回す（回転順 XYZ）
+function aim(node, dir) {
+    const d = dir.clone().normalize();
+    node.rotation.z = Math.asin(Math.max(-1, Math.min(1, d.x)));
+    node.rotation.x = Math.atan2(-d.z, -d.y);
+}
+
+// dirUpper/dirLower は anchor の親座標系での向き
+function aimLimb(anchor, dirUpper, dirLower) {
+    aim(anchor, dirUpper);
+    const inv = anchor.quaternion.clone().invert();
+    aim(anchor.joint, dirLower.clone().applyQuaternion(inv));
+}
+
+// 2関節IK：肩S→手Tに届く肘位置Eを返す（poleは肘の曲がる方向）
+function solveTwoBone(S, T, l1, l2, pole) {
+    const v = T.clone().sub(S);
+    let d = v.length();
+    const maxD = (l1 + l2) * 0.999;
+    if (d > maxD) { v.setLength(maxD); d = maxD; }
+    if (d < 0.02) { v.set(0, -0.02, 0); d = 0.02; }
+    const dir = v.clone().normalize();
+    const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
+    const h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+    const p = pole.clone().sub(dir.clone().multiplyScalar(pole.dot(dir)));
+    if (p.lengthSq() < 1e-6) p.set(0, 0, 1);
+    p.normalize();
+    const E = S.clone().add(dir.clone().multiplyScalar(a)).add(p.multiplyScalar(h));
+    const H = S.clone().add(v);
+    return { E, H };
+}
+
+// 線分同士の最短距離（背面モードのBの腕ポール選定で A の脚との実クリアランスを採点するため）
+function segSegDist(p1, p2, p3, p4) {
+    const d1 = p2.clone().sub(p1), d2 = p4.clone().sub(p3), r = p1.clone().sub(p3);
+    const a = d1.dot(d1), e = d2.dot(d2), f = d2.dot(r);
+    let s, t;
+    if (a <= 1e-12 && e <= 1e-12) return r.length();
+    if (a <= 1e-12) { s = 0; t = Math.max(0, Math.min(1, f / e)); }
+    else {
+        const c = d1.dot(r);
+        if (e <= 1e-12) { t = 0; s = Math.max(0, Math.min(1, -c / a)); }
+        else {
+            const b = d1.dot(d2), den = a * e - b * b;
+            s = den > 1e-12 ? Math.max(0, Math.min(1, (b * f - c * e) / den)) : 0;
+            t = (b * s + f) / e;
+            if (t < 0) { t = 0; s = Math.max(0, Math.min(1, -c / a)); }
+            else if (t > 1) { t = 1; s = Math.max(0, Math.min(1, (b - c) / a)); }
         }
+    }
+    return p1.clone().add(d1.multiplyScalar(s)).distanceTo(p3.clone().add(d2.multiplyScalar(t)));
+}
 
-        function updateScene() {
-            const hA = parseFloat(document.getElementById('heightA').value)||158, hB = parseFloat(document.getElementById('heightB').value)||171.5;
+// Bの肘の逃げ方向：手の目標は変えず、肘が胴のシルエットの外へ自然に張る向きを選ぶ。
+// 肘は肩→手の軸まわりの円周上にしか動けない（曲がり角は到達距離で決まる）ため、
+// 「肘が床に着く低さに収まり、肩より上へ浮かない範囲で、最も外へ張る角度」を探索する。
+// 広さより自然さを優先する：肘が浮く角度は、幅が稼げても採らない。
+function naturalElbowPoleB(S, T, half, armThick) {
+    const armHalf = armThick / 2;
+    const v = T.clone().sub(S);
+    let d = v.length();
+    const maxD = half * 2 * 0.999;
+    if (d > maxD) { v.setLength(maxD); d = maxD; }
+    if (d < 0.02) { v.set(0, -0.02, 0); d = 0.02; }
+    const dir = v.clone().normalize();
+    const a = d / 2;
+    const h = Math.sqrt(Math.max(0, half * half - a * a));
+    const mid = S.clone().add(dir.clone().multiplyScalar(a));
+    const ws = Math.sign(S.z) || 1;
+    let u = new THREE.Vector3(0, 0, ws).sub(dir.clone().multiplyScalar(ws * dir.z));
+    if (u.lengthSq() < 1e-6) u.set(0, 1, 0); else u.normalize();
+    const w = new THREE.Vector3().crossVectors(dir, u);
+    const xLo = Math.min(S.x, T.x), xHi = Math.max(S.x, T.x);
+    const bands = [
+        { minY: armHalf + 0.005, maxY: S.y + 0.03 },
+        { minY: armHalf + 0.005, maxY: S.y + 0.06 },
+        { minY: 0.03, maxY: S.y + 0.12 },
+        { minY: 0.02, maxY: Infinity }
+    ];
+    for (const band of bands) {
+        let best = null;
+        for (let k = 0; k < 144; k++) {
+            const th = k / 144 * Math.PI * 2;
+            const off = u.clone().multiplyScalar(Math.cos(th)).add(w.clone().multiplyScalar(Math.sin(th)));
+            const E = mid.clone().add(off.multiplyScalar(h));
+            if (E.y < band.minY || E.y > band.maxY) continue;
+            const xExc = Math.max(0, xLo - E.x, E.x - xHi);
+            const score = Math.abs(E.z) - 0.3 * xExc;
+            if (!best || score > best.score) best = { score, E };
+        }
+        if (best) return best.E.sub(S);
+    }
+    return new THREE.Vector3(0, -0.3, ws * 0.85); // 保険：従来のポール
+}
 
-            if(personA) walkGroup.remove(personA); if(personB) walkGroup.remove(personB);
-            
-            personA = createMannequin(document.getElementById('colorA').value, hA, document.getElementById('genderA').value, document.getElementById('nameA').value, 'A');
-            personB = createMannequin(document.getElementById('colorB').value, hB, document.getElementById('genderB').value, document.getElementById('nameB').value, 'B');
-            
-            personB.rotation.set(0, Math.PI, 0);
-            walkGroup.add(personA, personB);
+// ワールド方向 → 前傾した上半身(pivot)のローカル方向
+function toLocal(v) {
+    return v.clone().applyAxisAngle(AXIS_X, -leanBCurrent);
+}
 
-            personA.headParts.visible = true; personA.nameTag.visible = true;
-            personB.headParts.visible = true; personB.nameTag.visible = true;
-            
-            const nA = document.getElementById('nameA').value||'A', nB = document.getElementById('nameB').value||'B';
-            
-            if(currentView !== '3rd') {
-                const myName = (currentView === 'A') ? nA : nB;
-                document.getElementById('view-label').innerText = `${myName} の視点`;
-                if(currentView === 'A') { personA.headParts.visible = false; personA.nameTag.visible = false; }
-                if(currentView === 'B') { personB.headParts.visible = false; personB.nameTag.visible = false; }
-            } else {
-                document.getElementById('view-label').innerText = '三人称視点';
+
+// 腕の目標方向：ワールド方向 → その腕が属するピボットのローカル方向
+function armLocalDir(p, v) {
+    return v.clone().applyQuaternion(p.quaternion.clone().invert()).applyQuaternion(p.pivot.quaternion.clone().invert());
+}
+function legLocalDir(p, v) {
+    return v.clone().applyQuaternion(p.quaternion.clone().invert());
+}
+
+
+// ===== モード共通ヘルパー（腕をワールド目標へ当てる／脚を足先から解く／名前タグ） =====
+function aimArmWorld(p, i, T, pole) {
+    const arm = p.arms[i];
+    const S = arm.getWorldPosition(new THREE.Vector3());
+    const { E, H } = solveTwoBone(S, T, arm.half, arm.half, pole);
+    aimLimb(arm, armLocalDir(p, E.clone().sub(S)), armLocalDir(p, H.clone().sub(E)));
+}
+function solvedLegTargets(p, feet, poles) {
+    return p.legs.map((leg, i) => {
+        const H = leg.getWorldPosition(new THREE.Vector3());
+        const { E } = solveTwoBone(H, feet[i], leg.half, leg.half, poles[i]);
+        return { knee: E, foot: feet[i] };
+    });
+}
+function placeNameTagsWorld(A, B) {
+    [A, B].forEach(p => {
+        p.updateMatrixWorld(true);
+        const hw = p.headParts.getWorldPosition(new THREE.Vector3());
+        // 背面モードではBは仰向けで頭がAの背後に隠れやすいため、頭の先（-x）へ逃がして
+        // 高めに置く（背面版ドナーと同一）。正面モードとAは従来通り頭の真上。
+        const off = (headAimMode === 'reverse' && p.userData.role === 'B')
+            ? new THREE.Vector3(-0.42, 0.55, 0)
+            : new THREE.Vector3(0, 0.34, 0);
+        // タグの親は上半身ピボット。グループ基準で変換するとピボットの分だけずれて
+        // ラベルが頭上から大きく外れるため、必ず親（ピボット）基準で変換する
+        p.nameTag.position.copy(p.nameTag.parent.worldToLocal(hw.clone().add(off)));
+    });
+}
+function commonSetup(A, B) {
+    A.legs.forEach(leg => addJoint(leg));
+    A.arms.forEach(arm => addJoint(arm, A.userData.armThick * 0.3));
+    B.legs.forEach(leg => addJoint(leg));
+    B.arms.forEach(arm => addJoint(arm, B.userData.armThick * 0.3));
+}
+const AXIS_Y = new THREE.Vector3(0, 1, 0);
+
+// 脚をワールド目標（膝・足先）へ当てる。目標は setup で固定し、アニメーション中も当て直す
+function aimLegToTargets(p, targets) {
+    p.legs.forEach((leg, i) => {
+        const tgt = targets[i]; if (!tgt) return;
+        const hip = leg.getWorldPosition(new THREE.Vector3());
+        const dir1 = tgt.knee.clone().sub(hip).normalize();
+        const knee = hip.clone().add(dir1.clone().multiplyScalar(leg.half));
+        const dir2 = tgt.foot.clone().sub(knee).normalize();
+        aimLimb(leg, legLocalDir(p, dir1), legLocalDir(p, dir2));
+    });
+}
+// ===== 騎乗位（ドナー：カラオケボックスのソファ騎乗位／元はセックス系の騎乗位） =====
+// Bは床に仰向け（頭は -x）、AはBの腰の上に向かい合って跨り、膝を床について手はBの胸へ、Bの手はAの腰へ。
+// 動きの主体はA：体全体が上下する（ドナー通りBは動かない）。Aの膝・足先は床の固定目標へ毎フレーム当て直す
+function setupKijou(A, B) {
+    commonSetup(A, B);
+    const a = A.userData, b = B.userData;
+    headAimMode = 'face';
+    const cZ = 0; // 2人の中心線（ワールド z）
+    // B：床に仰向け。頭は -x、正面（ローカル +z）は真上
+    B.quaternion.setFromAxisAngle(AXIS_Y, Math.PI / 2)
+        .multiply(new THREE.Quaternion().setFromAxisAngle(AXIS_X, -Math.PI / 2));
+    const hipBX = 0.08;
+    B.position.set(hipBX + b.legH, b.depth / 2 + 0.005, cZ);
+    applyLean(B, 0);
+    B.updateMatrixWorld(true);
+    // A：Bと向かい合い（-x を向く）、Bの腰の上に跨る
+    A.quaternion.setFromAxisAngle(AXIS_Y, -Math.PI / 2);
+    const hipAX = hipBX - 0.03, hipAY = b.depth + a.depth / 2 - 0.01;
+    A.position.set(hipAX, hipAY - a.legH, cZ);
+    applyLean(A, 0.30);
+    A.updateMatrixWorld(true);
+    baseGroupPosA = A.position.clone(); baseGroupPosB = B.position.clone();
+    baseLeanA = 0.30; baseLeanB = 0; leanBCurrent = 0;
+    headUpA = new THREE.Vector3(0, 1, 0);
+    // Bの脚：膝を少し立て、足先は床の上（足側 +x へ）
+    {
+        const feet = [], poles = [];
+        B.legs.forEach((leg, i) => {
+            const hip = leg.getWorldPosition(new THREE.Vector3());
+            const sd = Math.sign(hip.z - cZ) || (i === 0 ? -1 : 1);
+            feet.push(new THREE.Vector3(hipBX + b.legH * 0.80, b.width * 0.20, cZ + sd * 0.10));
+            poles.push(new THREE.Vector3(0.3, 0.5, sd * 0.4));
+        });
+        legTargetsB = solvedLegTargets(B, feet, poles);
+    }
+    aimLegToTargets(B, legTargetsB);
+    // Aの脚：背面騎乗位（haimen）の脚ターゲットを前後ミラーで移植（ユーザーの指示で開き角を背面側に合わせた）。
+    // 旧ドナー脚（足先 +0.34・膝は股関節のほぼ真下）では太ももの平面角が 93〜108°＝真横以上に
+    // 開いていたため、背面版の構成に差し替える：足先は股関節から後方（+x＝彼女の向きの逆）へ
+    // 0.17、横は B の胴の外側 +0.06。膝はポールで下＋外へ解かれ、彼女の向き（-x）側へ前に出て
+    // 床に着く（太ももは下＋前＋外、脛は足先側へ折り返す）。平面角は背面版と同値になる
+    // （標準 62.7°：彼女の向きの軸から測った大きさ。ワールド方向は正面／背面で逆）。
+    // 膝 y はポールの下向き成分 py の二分探索（背面版と同一の範囲 [-1.5, 0.5]）で
+    // 床＋半太さ (a.width*0.20) に合わせる（py に対し単調増加）。
+    {
+        const feet = [];
+        A.legs.forEach((leg, i) => {
+            const hip = leg.getWorldPosition(new THREE.Vector3());
+            const sd = Math.sign(hip.z - cZ) || (i === 0 ? -1 : 1);
+            feet.push(new THREE.Vector3(hip.x + 0.17, a.width * 0.20, cZ + sd * (b.width / 2 + 0.06)));
+        });
+        legTargetsA = A.legs.map((leg, i) => {
+            const H = leg.getWorldPosition(new THREE.Vector3());
+            const sd = Math.sign(H.z - cZ) || (i === 0 ? -1 : 1);
+            const targetY = a.width * 0.20;
+            const solveKnee = py => solveTwoBone(H, feet[i], leg.half, leg.half, new THREE.Vector3(0, py, sd * 1.0)).E;
+            let lo = -1.5, hi = 0.5;
+            for (let it = 0; it < 24; it++) {
+                const mid = (lo + hi) / 2;
+                if (solveKnee(mid).y < targetY) lo = mid; else hi = mid;
             }
-            document.getElementById('crosshair').style.display = currentView === '3rd' ? 'none' : 'block';
+            const E = solveKnee((lo + hi) / 2);
+            return { knee: E, foot: feet[i] };
+        });
+    }
+    aimLegToTargets(A, legTargetsA);
+    aimArmsFn = (A2, B2) => {
+        const topY = B2.position.y + B2.userData.depth / 2 + 0.01; // 仰向けBの胸の上面
+        A2.arms.forEach((arm, i) => {
+            const sd = i === 0 ? -1 : 1; // Aのローカル +x はワールド +z（Ry-90°）
+            const T = new THREE.Vector3(hipBX - B2.userData.torsoH * 0.28, topY, cZ + sd * 0.085);
+            aimArmWorld(A2, i, T, new THREE.Vector3(0.2, -0.5, sd * 0.7));
+        });
+        B2.arms.forEach((arm, i) => {
+            // 下の人（A）の腕：肘を外へ張り、手は頭の横の床へ（赤線の形）
+            const S = arm.getWorldPosition(new THREE.Vector3());
+            const ws = Math.sign(S.z - cZ) || (i === 0 ? -1 : 1);
+            const T = new THREE.Vector3(S.x - 0.17, B2.userData.armThick * 0.5, cZ + ws * (B2.userData.width * 0.5 + 0.15));
+            aimArmWorld(B2, i, T, new THREE.Vector3(0.35, -0.25, ws * 1.0));
+        });
+    };
+    poseMoveFn = (ud, fb) => {
+        A.position.y = baseGroupPosA.y + (ud / 0.034) * 0.030;
+        A.pivot.rotation.x = baseLeanA + ud * 0.7;
+    };
+    aimArmsFn(A, B);
+    placeNameTagsWorld(A, B);
+}
 
-            document.getElementById('info').innerHTML = `
-                <div class="info-row"><span class="info-label">📏 身長差</span><span class="info-value">${Math.abs(hA-hB).toFixed(1)}<span class="unit">cm</span></span></div>
-            `;
+function setupPose(A, B) {
+    aimArmsFn = null; poseMoveFn = null;
+    // Aが下・Bが上：setupKijou は (上, 下) の順で受ける
+    setupKijou(B, A);
+    // setup 内で legTargetsA=上(B)・legTargetsB=下(A) として保存されるため入れ替える
+    const tmpTargets = legTargetsA; legTargetsA = legTargetsB; legTargetsB = tmpTargets;
+}
+
+
+// アニメーション：ピボット（胴体）は平行移動させない＝腰から離れない。
+// 動きの主体は腰（体全体の前後＋少しの沈み）で、腰の角度はほぼ変えない。Bの脚は膝・足先を床に固定、手は床に固定、
+// Aの脚・腕はBの現在位置へ当て直して、だいしゅきホールドが離れないようにする
+function animatePose(slideUD, slideFB) {
+    if (!personA || !personB || !baseGroupPosA) return;
+    if (poseMoveFn) poseMoveFn(slideUD, slideFB);
+    personA.updateMatrixWorld(true);
+    personB.updateMatrixWorld(true);
+    // 脚はワールド目標へ当て直す（全モード共通：足が固定点から離れない）
+    if (legTargetsA) aimLegToTargets(personA, legTargetsA);
+    if (legTargetsB) aimLegToTargets(personB, legTargetsB);
+    // 腕はモードごとの当て直し（手が相手の体から離れない）
+    if (aimArmsFn) aimArmsFn(personB, personA); // (上, 下) の順
+}
+
+function updateScene() {
+    const hA = parseFloat(document.getElementById('heightA').value)||158;
+    const hB = parseFloat(document.getElementById('heightB').value)||171.5;
+    const gA = document.getElementById('genderA').value;
+    const gB = document.getElementById('genderB').value;
+
+    if(personA) walkGroup.remove(personA);
+    if(personB) walkGroup.remove(personB);
+
+    // このシミュレーターでは胸と対象は作らない（体格差とポーズだけを見る）
+    personA = createMannequin(document.getElementById('colorA').value, hA, gA, document.getElementById('nameA').value, 'A', {});
+    personB = createMannequin(document.getElementById('colorB').value, hB, gB, document.getElementById('nameB').value, 'B', {});
+
+    setupPose(personA, personB);
+
+    walkGroup.add(personA, personB);
+    const nA = document.getElementById('nameA').value||'A';
+    const nB = document.getElementById('nameB').value||'B';
+
+    if(currentView !== '3rd') {
+        const myName = (currentView === 'A') ? nA : nB;
+        document.getElementById('view-label').innerText = `${myName} の視点`;
+        if(currentView === 'A') { personA.headParts.visible = false; personA.nameTag.visible = false; }
+        if(currentView === 'B') { personB.headParts.visible = false; personB.nameTag.visible = false; }
+    }
+
+    document.getElementById('info').innerHTML = `
+        <div class="info-row">
+            <span class="info-label">📏 身長差</span>
+            <span class="info-value">${Math.abs(hA-hB).toFixed(1)}<span class="unit">cm</span></span>
+        </div>
+    `;
+}
+
+function shareToX() {
+    const nA = document.getElementById('nameA').value || 'A';
+    const nB = document.getElementById('nameB').value || 'B';
+    const hA = parseFloat(document.getElementById('heightA').value) || 158.0;
+    const hB = parseFloat(document.getElementById('heightB').value) || 171.5;
+    const text = `${nB}(${hB.toFixed(1)}cm)が${nA}(${hA.toFixed(1)}cm)に跨り！\n#跨りシミュレーター\n`;
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(window.location.href)}`, '_blank');
+}
+
+
+function animate() {
+    requestAnimationFrame(animate);
+    clock.getDelta();
+    if (personA && personB) animatePose(0, 0);
+
+    // 顔の向き：対面モードは互いの顔を見る。バックはAが前下、BがAの頭を見る
+    const eyeAWorld = personA.headParts.getWorldPosition(new THREE.Vector3());
+    const eyeBWorld = personB.headParts.getWorldPosition(new THREE.Vector3());
+    if (headAimMode === 'back') {
+        personA.headParts.up.set(0, 1, 0);
+        personA.headParts.lookAt(eyeAWorld.clone().add(new THREE.Vector3(0, -0.35, 1.2)));
+        personB.headParts.up.set(0, 1, 0);
+        personB.headParts.lookAt(eyeAWorld);
+    } else {
+        if (headUpA) { personA.headParts.up.copy(headUpA); personA.headParts.lookAt(eyeBWorld); }
+        personB.headParts.up.set(0, 1, 0);
+        personB.headParts.lookAt(eyeAWorld);
+    }
+
+    // 三人称視点の中心は、ふたりの中点（両者の頭と腰の平均）
+    const hipA = personA.legs[0].getWorldPosition(new THREE.Vector3());
+    const hipB = personB.legs[0].getWorldPosition(new THREE.Vector3());
+    const centerPos = eyeAWorld.clone().add(eyeBWorld).add(hipA).add(hipB).multiplyScalar(0.25);
+    centerPos.y = Math.max(centerPos.y, 0.18);
+
+    if (currentView === '3rd') {
+        camera.up.set(0, 1, 0);
+        const cosX = Math.cos(rotation.x);
+        camera.position.set(
+            centerPos.x + Math.sin(rotation.y) * cosX * camDist,
+            centerPos.y + Math.sin(rotation.x) * camDist,
+            centerPos.z + Math.cos(rotation.y) * cosX * camDist
+        );
+        camera.lookAt(centerPos);
+    } else {
+        const self = (currentView === 'A' ? personA : personB);
+        camera.up.set(0, 1, 0);
+        const other = (currentView === 'A' ? personB : personA);
+        self.headParts.getWorldPosition(camera.position);
+        const fpTarget = other.headParts.getWorldPosition(new THREE.Vector3());
+        camera.lookAt(fpTarget);
+
+        camera.rotateY(rotation.y);
+        camera.rotateX(rotation.x);
+        camera.rotation.z = 0;
+    }
+    renderer.render(scene, camera);
+}
+
+function setupControls() {
+    const c = document.getElementById('canvas-container');
+    const move = (dx, dy) => {
+        rotation.y -= dx * 0.005;
+        rotation.x -= dy * 0.005;
+        // 上下は視点ごとに必ず止める（天井・床を越えると上下の効きが反転する）
+        if (currentView === '3rd') {
+            rotation.x = Math.max(PITCH_3RD_MIN, Math.min(PITCH_3RD_MAX, rotation.x));
+        } else {
+            rotation.x = Math.max(PITCH_1ST_MIN, Math.min(PITCH_1ST_MAX, rotation.x));
         }
-
-        function animate() {
-            requestAnimationFrame(animate);
-
-            if (personA && personB) {
-                const aTopHeight = personA.userData.depth;
-                const legHB = personB.userData.legH;
-
-                personB.position.set(0, aTopHeight - legHB, 0);
-
-                const tiltAngle = 0.55;
-                personB.pivot.rotation.x = tiltAngle;
-
-                const hA = personA.userData.height;
-                const hB = personB.userData.height;
-                const diffH = Math.max(0, hB - hA);
-                const targetX = personA.userData.width * (0.55 + diffH * 0.35);
-                const targetY = aTopHeight; 
-                const armLenB = personB.userData.armLen;
-
-                personB.arms.forEach((arm, i) => {
-                    const side = (i === 0 ? -1 : 1);
-                    const shoulderWorldY = personB.position.y + legHB + (personB.userData.torsoH * 0.85) * Math.cos(tiltAngle);
-                    const shoulderWorldZ = personB.position.z + (personB.userData.torsoH * 0.85) * Math.sin(tiltAngle);
-                    const diffY = shoulderWorldY - targetY;
-                    const diffZ = shoulderWorldZ;
-                    arm.rotation.x = -Math.atan2(diffZ, diffY) - 0.2; 
-                    
-                    const shoulderX = side * (personB.userData.width * 0.55);
-                    const diffX = Math.abs(shoulderX) - targetX;
-                    
-                    let rotZ = side * Math.atan2(diffX, armLenB);
-                    if (side === -1) rotZ = Math.min(rotZ, -0.2); 
-                    if (side === 1) rotZ = Math.max(rotZ, 0.2);
-                    arm.rotation.z = rotZ;
-                });
-
-                const forwardAngle = 1.05;
-                personB.legs.forEach((leg, i) => {
-                    const side = (i === 0 ? -1 : 1);
-                    leg.rotation.x = -forwardAngle;
-                    const currentRelHeight = personB.position.y + legHB;
-                    const compensatedZ = Math.acos(Math.min(1.0, (currentRelHeight / legHB) / Math.cos(forwardAngle)));
-                    leg.rotation.z = side * (isNaN(compensatedZ) ? 0.8 : compensatedZ);
-
-                    const legMeshGroup = leg.children[0];
-                    if (legMeshGroup && legMeshGroup.kneeGroup) {
-                        legMeshGroup.kneeGroup.rotation.z = side * 1.5;
-                        legMeshGroup.kneeGroup.rotation.x = -personB.pivot.rotation.x;
-                        legMeshGroup.kneeGroup.rotation.y = side * (-30 * Math.PI / 180); 
-                    }
-                });
-
-                const worldEyeA = new THREE.Vector3(0, personA.userData.eyeY - personA.userData.legH, 0).applyMatrix4(personA.pivot.matrixWorld);
-                const worldEyeB = new THREE.Vector3(0, personB.userData.eyeY - personB.userData.legH, 0.05).applyMatrix4(personB.pivot.matrixWorld);
-                personA.headParts.lookAt(worldEyeB);
-                personB.headParts.lookAt(worldEyeA);
-
-                [personA, personB].forEach(p => {
-                    if (p.nameTag && p.nameTag.visible) {
-                        const dist = camera.position.distanceTo(p.nameTag.getWorldPosition(new THREE.Vector3()));
-                        const scale = dist * 0.5;
-                        p.nameTag.scale.set(scale, scale * 0.25, 1);
-                    }
-                });
-            }
-
-            const centerPos = new THREE.Vector3(0, 0.3, 0); 
-            if (currentView === '3rd') {
-                camera.position.set(centerPos.x + Math.sin(rotation.y) * camDist, centerPos.y + 0.8 + Math.sin(rotation.x) * camDist, centerPos.z + Math.cos(rotation.y) * camDist);
-                camera.lookAt(centerPos);
-            } else {
-                const self = (currentView === 'A' ? personA : personB);
-                const other = (currentView === 'A' ? personB : personA);
-                
-                const eyeOffset = new THREE.Vector3(0, self.userData.eyeY - self.userData.legH, 0.05);
-                const eyePos = eyeOffset.applyMatrix4(self.pivot.matrixWorld);
-                camera.position.copy(eyePos);
-
-                const targetEyeOffset = new THREE.Vector3(0, other.userData.eyeY - other.userData.legH, 0.05);
-                const targetEyePos = targetEyeOffset.applyMatrix4(other.pivot.matrixWorld);
-
-                camera.quaternion.identity();
-                camera.lookAt(targetEyePos);
-                
-                const qX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), rotation.x);
-                const qY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotation.y);
-                camera.quaternion.multiplyQuaternions(qY, camera.quaternion);
-                camera.quaternion.multiplyQuaternions(camera.quaternion, qX);
-            }
-            renderer.render(scene, camera);
+    };
+    c.addEventListener('mousedown', () => isDragging = true);
+    // ダブルクリックで今の視点のカメラを初期位置へ戻す
+    c.addEventListener('dblclick', () => {
+        if (currentView === '3rd') {
+            const d = defaultRot3rd();
+            rot3rd = { x: d.x, y: d.y };
+            rotation = rot3rd;
+            camDist = 3;
+        } else {
+            rot1st = { x: 0, y: 0 };
+            rotation = rot1st;
         }
+    });
+    window.addEventListener('mouseup', () => isDragging = false);
+    window.addEventListener('mousemove', e => { if(isDragging) move(e.movementX, e.movementY); });
 
-        function setupControls() {
-            const c = document.getElementById('canvas-container');
-            const move = (dx, dy) => { 
-                rotation.y -= dx * 0.005; 
-                rotation.x = Math.max(-1.4, Math.min(1.4, rotation.x - dy * 0.005)); 
-            };
-            c.addEventListener('mousedown', () => isDragging = true);
-            window.addEventListener('mouseup', () => isDragging = false);
-            window.addEventListener('mousemove', e => { if(isDragging) move(e.movementX, e.movementY); });
-            
-            c.addEventListener('wheel', e => {
-                if(currentView === '3rd') {
-                    camDist = Math.max(0.5, Math.min(10, camDist + e.deltaY * 0.005));
-                }
-            }, { passive: true });
-
-            c.addEventListener('touchstart', e => { 
-                isDragging = true; 
-                previousTouch = e.touches[0];
-                if(e.touches.length === 2) {
-                    const dx = e.touches[0].clientX - e.touches[1].clientX;
-                    const dy = e.touches[0].clientY - e.touches[1].clientY;
-                    initialPinchDist = Math.sqrt(dx*dx + dy*dy);
-                }
-            }, { passive: false });
-            
-            window.addEventListener('touchend', () => { isDragging = false; previousTouch = null; });
-            
-            window.addEventListener('touchmove', e => {
-                if(!isDragging) return;
-                if(e.touches.length === 2 && currentView === '3rd') {
-                    const dx = e.touches[0].clientX - e.touches[1].clientX;
-                    const dy = e.touches[0].clientY - e.touches[1].clientY;
-                    const dist = Math.sqrt(dx*dx + dy*dy);
-                    camDist = Math.max(0.5, Math.min(10, camDist + (initialPinchDist - dist) * 0.01));
-                    initialPinchDist = dist;
-                    if (e.cancelable) e.preventDefault();
-                } else if(e.touches.length === 1 && previousTouch) {
-                    if (e.cancelable) e.preventDefault(); 
-                    const touch = e.touches[0];
-                    move(touch.clientX - previousTouch.clientX, touch.clientY - previousTouch.clientY);
-                    previousTouch = touch;
-                }
-            }, { passive: false });
+    c.addEventListener('wheel', e => {
+        if (currentView === '3rd') {
+            camDist += e.deltaY * 0.002;
+            camDist = Math.max(0.5, Math.min(10, camDist));
         }
+    }, { passive: true });
 
-        function switchView() {
-            const order = ['3rd', 'A', 'B']; 
-            currentView = order[(order.indexOf(currentView) + 1) % 3];
-            rotation.x = 0; rotation.y = 0;
-            updateScene(); 
+    c.addEventListener('touchstart', e => { 
+        if (e.touches.length === 1) {
+            isDragging = true; 
+            previousTouch = e.touches[0]; 
+            initialPinchDist = null;
+        } else if (e.touches.length === 2 && currentView === '3rd') {
+            isDragging = false;
+            initialPinchDist = Math.hypot(
+                e.touches[0].clientX - e.touches[1].clientX,
+                e.touches[0].clientY - e.touches[1].clientY
+            );
         }
+    }, { passive: false });
 
-        function shareToX() {
-            const nA = document.getElementById('nameA').value || 'A';
-            const nB = document.getElementById('nameB').value || 'B';
-            const hA = parseFloat(document.getElementById('heightA').value) || 158.0;
-            const hB = parseFloat(document.getElementById('heightB').value) || 171.5;
-            const text = `${nB}(${hB.toFixed(1)}cm)が${nA}(${hA.toFixed(1)}cm)に跨り！\n#跨りシミュレーター\n`;
-            window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(window.location.href)}`, '_blank');
+    window.addEventListener('touchend', () => { 
+        isDragging = false; 
+        initialPinchDist = null;
+    });
+
+    window.addEventListener('touchmove', e => {
+        if (e.touches.length === 1 && isDragging && previousTouch) {
+            if (e.cancelable) e.preventDefault();
+            const touch = e.touches[0];
+            move(touch.clientX - previousTouch.clientX, touch.clientY - previousTouch.clientY);
+            previousTouch = touch;
+        } else if (e.touches.length === 2 && initialPinchDist !== null && currentView === '3rd') {
+            if (e.cancelable) e.preventDefault();
+            const currentDist = Math.hypot(
+                e.touches[0].clientX - e.touches[1].clientX,
+                e.touches[0].clientY - e.touches[1].clientY
+            );
+            const diff = currentDist - initialPinchDist;
+            camDist -= diff * 0.005;
+            camDist = Math.max(0.5, Math.min(10, camDist));
+            initialPinchDist = currentDist;
         }
-    </script>
+    }, { passive: false });
+}
+
+function switchView() {
+    const order = ['3rd', 'A', 'B'];
+    currentView = order[(order.indexOf(currentView) + 1) % 3];
+    const nA = document.getElementById('nameA').value||'A';
+    const nB = document.getElementById('nameB').value||'B';
+    
+    if (currentView === '3rd') {
+        document.getElementById('view-label').innerText = '三人称視点';
+    } else {
+        const myName = (currentView === 'A') ? nA : nB;
+        document.getElementById('view-label').innerText = `${myName} の視点`;
+    }
+
+    document.getElementById('crosshair').style.display = currentView === '3rd' ? 'none' : 'block';
+    personA.headParts.visible = true; personA.nameTag.visible = true;
+    personB.headParts.visible = true; personB.nameTag.visible = true;
+    if (currentView === 'A') { personA.headParts.visible = false; personA.nameTag.visible = false; }
+    else if (currentView === 'B') { personB.headParts.visible = false; personB.nameTag.visible = false; }
+    // 一人称は正面から始める。三人称は前に使っていた角度へ戻す（初期角度に飛ばさない）
+    if (currentView === '3rd') { rotation = rot3rd; }
+    else { rot1st = { x: 0, y: 0 }; rotation = rot1st; }
+}
+
+init();
+</script>
 <script>
 (() => {
   const KEY = 'taikakusa-profile-v1';
