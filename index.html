@@ -297,8 +297,8 @@ let rotation = rot3rd;
 let camDist = 3, isDragging = false, previousTouch = null, initialPinchDist = null;
 // 上下の回転は天井（真上）・床（真下）を越えさせない。越えると視点が裏返って
 // 左右を動かすたびに上下の効きが反転して見えるため、両視点とも必ずここで止める
-const PITCH_3RD_MIN = 0.02, PITCH_3RD_MAX = 1.45;   // 三人称：ほぼ水平〜真上の少し手前（床下にも潜らない）
-const PITCH_1ST_MIN = -1.35, PITCH_1ST_MAX = 1.35;  // 一人称：±約77度まで
+const PITCH_3RD_MIN = -Math.PI * 0.499, PITCH_3RD_MAX = Math.PI * 0.499;   // 三人称：ほぼ水平〜真上の少し手前（床下にも潜らない）
+const PITCH_1ST_MIN = -Math.PI / 2, PITCH_1ST_MAX = Math.PI / 2;  // 一人称：±約77度まで
  let shaftTargetPos = null; // 挟む対象の軸上の目標点（ワールド座標）
 let shaftDirWorld = null;  // 挟む対象の軸方向（ワールド）
 let basePivotPos = null;   // Aの上半身ピボットの基準位置（アニメーション用）
@@ -419,6 +419,9 @@ function createMannequin(color, heightCm, gender, name, role, otherConfig) {
     const head = new THREE.Mesh(new THREE.SphereGeometry(headH * 0.8, 16, 16), bodyMat);
     head.position.y = (h - headH * 0.5) - eyeY;
     headBox.add(head);
+    group.headSphere = head;
+    group.headRadius = headH * 0.8;
+    group.eyeLocalY = 0;
 
     [-1, 1].forEach(side => {
         const eye = new THREE.Mesh(new THREE.SphereGeometry(headH * 0.12, 12, 12), eyeMat);
@@ -428,7 +431,7 @@ function createMannequin(color, heightCm, gender, name, role, otherConfig) {
     group.add(headBox);
     group.headParts = headBox;
 
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(headH*0.3, headH*0.3, neckH, 16), bodyMat);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry((torsoDepth) * 0.5, (torsoDepth) * 0.5, neckH, 16), bodyMat);
     neck.position.y = h - headH - (neckH * 0.5);
     group.add(neck);
     group.neck = neck;
@@ -436,6 +439,7 @@ function createMannequin(color, heightCm, gender, name, role, otherConfig) {
     const torso = new THREE.Mesh(new THREE.BoxGeometry(torsoW, torsoH, torsoDepth), bodyMat);
     torso.position.y = legH + (torsoH * 0.5);
     group.add(torso);
+    group.torsoParts = torso;
     group.torsoMesh = torso;
 
     // 胸（する側のみ）：バスト(cm)から球の半径を推定し、谷間が対象を挟む間隔に置く
@@ -842,8 +846,8 @@ function updateScene() {
     if(currentView !== '3rd') {
         const myName = (currentView === 'A') ? nA : nB;
         document.getElementById('view-label').innerText = '↻ ' + (`${myName} の視点`); syncViewBtn();
-        if(currentView === 'A') { personA.headParts.visible = false; personA.nameTag.visible = false; }
-        if(currentView === 'B') { personB.headParts.visible = false; personB.nameTag.visible = false; }
+        if(currentView === 'A') {personA.nameTag.visible = false; }
+        if(currentView === 'B') {personB.nameTag.visible = false; }
     }
 
     document.getElementById('info').innerHTML = `
@@ -886,10 +890,15 @@ function animate() {
     // 三人称視点の中心は、ふたりの中点（両者の頭と腰の平均）
     const hipA = personA.legs[0].getWorldPosition(new THREE.Vector3());
     const hipB = personB.legs[0].getWorldPosition(new THREE.Vector3());
-    const centerPos = eyeAWorld.clone().add(eyeBWorld).add(hipA).add(hipB).multiplyScalar(0.25);
-    centerPos.y = Math.max(centerPos.y, 0.18);
+    // 三人称は床ドン式：二人の胴体の中心を注視点にし、距離を保って回る
+        personA.updateWorldMatrix(true, true);
+        personB.updateWorldMatrix(true, true);
+        const torsoAWorldPos = personA.torsoParts.getWorldPosition(new THREE.Vector3());
+        const torsoBWorldPos = personB.torsoParts.getWorldPosition(new THREE.Vector3());
+        const centerPos = new THREE.Vector3().addVectors(torsoAWorldPos, torsoBWorldPos).multiplyScalar(0.5);
 
     if (currentView === '3rd') {
+        rotation.x = Math.max(-Math.PI * 0.499, Math.min(Math.PI * 0.499, rotation.x));
         camera.up.set(0, 1, 0);
         const cosX = Math.cos(rotation.x);
         camera.position.set(
@@ -900,15 +909,28 @@ function animate() {
         camera.lookAt(centerPos);
     } else {
         const self = (currentView === 'A' ? personA : personB);
+        // 地平線が傾かないよう、視点の「上」は常に世界の上方向に揃える
         camera.up.set(0, 1, 0);
-        const other = (currentView === 'A' ? personB : personA);
-        self.headParts.getWorldPosition(camera.position);
-        const fpTarget = other.headParts.getWorldPosition(new THREE.Vector3());
-        camera.lookAt(fpTarget);
-
-        camera.rotateY(rotation.y);
-        camera.rotateX(rotation.x);
-        camera.rotation.z = 0;
+        // カメラは頭球の表面に置き、頭部は残す。
+        // ドラッグで見回すと、カメラ自体が球面の上を移動して外向きに見る（首を回す感じ）
+        const _headR = self.headRadius;
+        const _centerY = self.headSphere.position.y;
+        const _basePitch = Math.asin(Math.max(-1, Math.min(1, (self.eyeLocalY - _centerY) / _headR))); // 初期位置＝両目の真ん中
+        // 上下は真上・真下の±90°まで（カメラが頭球の一番上・一番下に来る所で止まる）
+        const _pitchLimit = Math.PI / 2 - 0.001;
+        rotation.x = Math.max(-_pitchLimit - _basePitch, Math.min(_pitchLimit - _basePitch, rotation.x));
+        const _pitch = rotation.x + _basePitch;
+        const _dirLocal = new THREE.Vector3(
+            Math.sin(rotation.y) * Math.cos(_pitch),
+            Math.sin(_pitch),
+            Math.cos(rotation.y) * Math.cos(_pitch)
+        );
+        const _camLocal = new THREE.Vector3(0, _centerY, 0).addScaledVector(_dirLocal, _headR);
+        self.headParts.updateWorldMatrix(true, false);
+        camera.position.copy(self.headParts.localToWorld(_camLocal));
+        const _dirWorld = _dirLocal.clone().transformDirection(self.headParts.matrixWorld);
+        camera.lookAt(camera.position.clone().add(_dirWorld));
+    
     }
     renderer.render(scene, camera);
 }
@@ -1003,8 +1025,8 @@ function switchView() {
     document.getElementById('crosshair').style.display = currentView === '3rd' ? 'none' : 'block';
     personA.headParts.visible = true; personA.nameTag.visible = true;
     personB.headParts.visible = true; personB.nameTag.visible = true;
-    if (currentView === 'A') { personA.headParts.visible = false; personA.nameTag.visible = false; }
-    else if (currentView === 'B') { personB.headParts.visible = false; personB.nameTag.visible = false; }
+    if (currentView === 'A') {personA.nameTag.visible = false; }
+    else if (currentView === 'B') {personB.nameTag.visible = false; }
     // 一人称は正面から始める。三人称は前に使っていた角度へ戻す（初期角度に飛ばさない）
     if (currentView === '3rd') { rotation = rot3rd; }
     else { rot1st = { x: 0, y: 0 }; rotation = rot1st; }
